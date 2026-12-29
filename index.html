@@ -55,11 +55,34 @@ button:disabled{opacity:.6;cursor:default}#err{color:var(--det);font-weight:500}
 .hist div{display:grid;grid-template-rows:20px 1fr 24px;text-align:center;font-size:14px}
 .hist i{align-self:end;border-radius:4px 4px 0 0;min-height:2px}
 .det{color:var(--det)}.pas{color:var(--pas)}.pro{color:var(--pro)}
-.b-det{background:var(--det)}.b-pas{background:var(--pas)}.b-pro{background:var(--pro)}
+.dl{font-weight:700;margin-top:6px}.b-det{background:var(--det)}.b-pas{background:var(--pas)}.b-pro{background:var(--pro)}
 @media(max-width:640px){.sum{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="sum"><div><h2 id="nt">NPS</h2><div class="big" id="nps"></div><p id="base"></p><div class="mix" id="mix"></div><div class="key" id="key"></div></div>
+<section class="sum"><div><h2 id="nt">NPS</h2><div class="big" id="nps"></div><p id="base"></p><p class="dl" id="delta"></p><div class="mix" id="mix"></div><div class="key" id="key"></div></div>
 <div><h2>Respuestas por nota</h2><div class="hist" id="hist"></div></div></section>
+<style>
+.ej{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 48px;padding-top:40px}
+.ej>div{border-top:2px solid var(--ink);padding-top:14px}.ej .an{grid-column:1/-1}
+.sub{font-size:14px;color:var(--mut);margin-top:4px}
+#evo{width:100%;height:250px;display:block;margin-top:10px;touch-action:pan-y}#evo text{font-size:13px;fill:var(--mut)}#evo text.v{fill:var(--ink);font-weight:700;font-size:15px}
+#can,#tem,#ran{display:grid;gap:8px;margin-top:14px}
+#lec{font-size:15px;min-height:24px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:12px;align-items:center;width:100%;min-height:44px;font-size:15px;text-align:start;border:0;background:none;padding:0}
+.bar small{display:block;color:var(--mut);font-size:13px}.bar b{text-align:end;font-size:18px}
+.bar span{overflow-wrap:anywhere}
+.eje{position:relative;height:18px;background:linear-gradient(var(--mut),var(--mut)) 50% 0/1px 100% no-repeat}.eje i,.cant i{position:absolute;top:0;height:100%}
+.cant{position:relative;height:18px}.cant i{left:0;background:var(--mut);border-radius:0 4px 4px 0}
+button.bar{cursor:pointer;border-radius:6px}button.bar:hover{background:var(--soft)}
+details{font-size:14px;margin-top:6px}summary{cursor:pointer;min-height:32px;color:var(--mut)}.dt{max-width:420px;margin:0}.dt th,.dt td{padding:5px 12px 5px 0;display:table-cell}
+@media(max-width:760px){.ej{grid-template-columns:minmax(0,1fr)}.dt thead{display:table-header-group}.dt tr{display:table-row}}
+@media print{:root{color-scheme:light!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.fil,.acc,details,#lista{display:none!important}.ej{break-inside:auto}.ej>div,.sum{break-inside:avoid}}
+</style>
+<section class="ej">
+<div class="an"><h2>Evolución semanal del NPS</h2><p class="sub">Últimos 90 días, sin importar el período elegido. Punto vacío: menos de 10 respuestas.</p><svg id="evo" tabindex="0" role="img" aria-label="NPS por semana. Usá las flechas para recorrer las semanas."></svg><p id="lec" role="status"></p><details><summary>Ver los datos en una tabla</summary><table class="dt"><thead><tr><th>Semana del</th><th>NPS</th><th>Respuestas</th></tr></thead><tbody id="evt"></tbody></table></details></div>
+<div><h2>NPS por canal</h2><p class="sub">En el período elegido</p><div id="can"></div></div>
+<div><h2>Temas a mejorar</h2><p class="sub" id="tes"></p><div id="tem"></div></div>
+<div class="an"><h2>NPS por sucursal</h2><p class="sub" id="sus"></p><div id="ran"></div></div>
+</section>
 <style>
 .lh{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:36px}
 .cp{border:1px solid var(--ink);background:none;border-radius:8px;padding:0 16px;font-weight:500;cursor:pointer}
@@ -71,9 +94,10 @@ td.n{font-weight:700;font-size:20px;line-height:1.2}
 td.t{width:60%}.no{color:var(--mut)}
 @media(max-width:640px){thead{display:none}tr{display:grid;grid-template-columns:44px auto auto 1fr;gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--line)}td{border:0;padding:0;font-size:14px}td.n{grid-row:1/3}td.t{grid-column:2/-1;width:auto;font-size:16px}td.f{order:0}td.n{order:-1}td.t{order:3}}
 </style>
-<section><div class="lh"><h2 id="cnt" aria-live="polite"></h2><div class="acc"><button class="cp" id="act">Actualizar</button><button class="cp" id="copy">Copiar para Excel</button><button class="cp" id="sal">Salir</button></div></div>
-<div class="fil"><label for="tipo">Tipo de respuesta<select id="tipo"><option value="">Todas</option><option value="det">Detractores (0 a 6)</option><option value="pas">Pasivos (7 y 8)</option><option value="pro">Promotores (9 y 10)</option></select></label>
+<section id="lista"><div class="lh"><h2 id="cnt" aria-live="polite"></h2><div class="acc"><button class="cp" id="pdf">Imprimir o guardar PDF</button><button class="cp" id="act">Actualizar</button><button class="cp" id="copy">Copiar para Excel</button><button class="cp" id="sal">Salir</button></div></div>
+<div class="fil"><label for="tipo">Tipo de respuesta<select id="tipo"><option value="">Todas</option><option value="cri">A mejorar (0 a 8)</option><option value="det">Detractores (0 a 6)</option><option value="pas">Pasivos (7 y 8)</option><option value="pro">Promotores (9 y 10)</option></select></label>
 <label for="com">Comentario<select id="com"><option value="1">Solo con comentario</option><option value="">Todas las respuestas</option></select></label>
+<label for="tema">Tema<select id="tema"></select></label>
 <label for="q">Buscar en comentarios<input id="q" type="search" placeholder="Por ejemplo: envío"></label></div>
 <table><thead><tr><th>Nota</th><th>Fecha</th><th>Canal</th><th>Sucursal</th><th>Comentario</th></tr></thead><tbody id="rows"></tbody></table></section>
 </main>
@@ -83,6 +107,7 @@ const ENDPOINT='https://coto--uat.sandbox.my.salesforce-sites.com/visorencuestas
 const $=i=>document.getElementById(i),CH=['Digital','Sucursal','SuperApp'],CANAL={'COTO Online':'Digital','Sucursales':'Sucursal','SuperApp':'SuperApp'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let D=[],codigo='';
+const g=n=>n<7?'det':n<9?'pas':'pro',N={pro:'Promotores',pas:'Pasivos',det:'Detractores'};
 const dia=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 const f=x=>x.f.split('-').reverse().join('/');
 async function pedir(){
@@ -106,23 +131,57 @@ $('login').onsubmit=async e=>{e.preventDefault();$('err').textContent='';$('ent'
  $('ent').disabled=false;$('ent').textContent='Ingresar'};
 $('act').onclick=async()=>{$('act').disabled=true;try{await cargar()}catch(x){/válido/.test(x.message)?salir(x.message):$('st').textContent=msj(x)}$('act').disabled=false};
 $('sal').onclick=()=>salir();
-const g=n=>n<7?'det':n<9?'pas':'pro',N={pro:'Promotores',pas:'Pasivos',det:'Detractores'};
-let ch='',list=[];const F=['dias','suc','tipo','com','q'];
+let ch='',list=[];const F=['dias','suc','tipo','com','tema','q'];
+const no=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),MIN=5;
+// Temas por palabras clave, sobre el texto en minúsculas y sin acentos. Un comentario puede entrar en más de uno.
+const TEMAS={'Faltantes y stock':/\bfalt|stock|no vino/,'Envío y entrega':/\benvi|entreg|demor|repartidor|nunca lleg/,'Precios y promociones':/preci|ofert|descuent|cupon|promo|2x1|cobr|\bcar[oa]s?\b/,'Atención':/atencion|cajer[oa]|emplead|\btrato|atendi|personal\b/,'Cajas y filas':/\bcajas?\b|\bfilas?\b|\bcolas?\b/,'App y pagos':/\bapp\b|aplicacion|tarjeta|\bpag(ar|o|os|ue)\b|facial|identidad/,'Calidad y vencimiento':/venc|calidad|fresc|mal estado|podrid|\brot[oa]s?\b/};
+const nps=a=>a.length?Math.round((a.filter(x=>x.n>8).length-a.filter(x=>x.n<7).length)/a.length*100):null,sg=n=>n==null?'–':(n>0?'+':n<0?'−':'')+Math.abs(n),rs=n=>n+(n==1?' respuesta':' respuestas');
+$('tema').innerHTML='<option value="">Todos</option>'+Object.keys(TEMAS).map(t=>`<option>${t}</option>`).join('');
+const barra=(t,a)=>{const n=nps(a),w=Math.abs(n||0)/2;return `<div class="bar"><span>${esc(t)}<small>${rs(a.length)}</small></span><div class="eje"><i class="b-${n<0?'det':'pro'}" style="width:${w}%;${n<0?'right':'left'}:50%;border-radius:${n<0?'4px 0 0 4px':'0 4px 4px 0'}"></i></div><b>${sg(n)}</b></div>`};
+let W=[],sel=-1;
+function evo(){
+ const v=$('evo'),w=v.clientWidth,H=250,L=44,Rr=26,T0=24,B=34;if(!w)return;
+ const P=W.filter(p=>p.n!=null);if(!P.length){v.innerHTML='';$('lec').textContent='Todavía no hay encuestas para mostrar.';return}
+ const lo=Math.max(-100,Math.floor(Math.min(0,...P.map(p=>p.n))/25)*25),hi=Math.min(100,Math.max(lo+25,Math.ceil(Math.max(0,...P.map(p=>p.n))/25)*25));
+ const X=i=>L+(w-L-Rr)*i/(W.length-1),Y=n=>T0+(H-T0-B)*(hi-n)/(hi-lo),st=hi-lo>100?50:25;let o='';
+ for(let n=Math.ceil(lo/st)*st;n<=hi;n+=st)o+=`<line x1="${L}" x2="${w-Rr}" y1="${Y(n)}" y2="${Y(n)}" stroke="var(--${n?'line':'mut'})"/><text x="${L-8}" y="${Y(n)+4}" text-anchor="end">${sg(n)}</text>`;
+ const c=Math.ceil(W.length/Math.max(2,Math.floor(w/90)));W.forEach((p,i)=>{if((W.length-1-i)%c==0)o+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${p.f}</text>`});
+ let d='',up=0;W.forEach((p,i)=>{if(p.n==null)up=0;else{d+=(up?'L':'M')+X(i)+' '+Y(p.n);up=1}});
+ const s=sel>=0&&W[sel].n!=null?sel:W.findLastIndex(p=>p.n!=null);
+ o+=`<line x1="${X(s)}" x2="${X(s)}" y1="${T0}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="3 3"/><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+ W.forEach((p,i)=>{if(p.n!=null)o+=`<circle cx="${X(i)}" cy="${Y(p.n)}" r="${i==s?6:4}" fill="var(--${p.t<10?'bg':'ink'})" stroke="var(--ink)" stroke-width="2"/>`});
+ o+=`<text class="v" x="${Math.min(X(s),w-18)}" y="${Y(W[s].n)-12}" text-anchor="middle">${sg(W[s].n)}</text>`;v.innerHTML=o;
+ $('lec').textContent=`Semana del ${W[s].f}: NPS ${sg(W[s].n)}, ${rs(W[s].t)}`;
+}
+function ejecutivo(b,base,p){
+ const pr=base.filter(x=>x.d>=p&&x.d<2*p),a=nps(b),z=nps(pr);
+ $('delta').textContent=p<=45&&a!=null&&z!=null?(a==z?'Igual que':Math.abs(a-z)+(Math.abs(a-z)==1?' punto ':' puntos ')+(a>z?'más que':'menos que'))+` en los ${p} días anteriores (${sg(z)}, ${rs(pr.length)})`:'';
+ W=[...Array(13)].map((_,i)=>{const k=12-i,x=base.filter(e=>Math.floor(e.d/7)==k),q=new Date();q.setDate(q.getDate()-k*7-6);return {f:String(q.getDate()).padStart(2,'0')+'/'+String(q.getMonth()+1).padStart(2,'0'),n:nps(x),t:x.length}});sel=-1;evo();
+ $('evt').innerHTML=W.map(x=>`<tr><td>${x.f}</td><td>${sg(x.n)}</td><td>${x.t}</td></tr>`).join('');
+ $('can').innerHTML=CH.map(c=>barra(c,D.filter(x=>x.c==c&&x.d<p))).join('');
+ const m=b.filter(x=>x.n<9&&x.t),q=Object.entries(TEMAS).map(([t,r])=>[t,m.filter(x=>r.test(no(x.t))).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]),mx=q[0]?.[1];
+ $('tes').textContent=m.length?`${m.length} ${m.length==1?'comentario':'comentarios'} con nota de 0 a 8. Clasificación orientativa, por palabras clave. Tocá un tema para leerlos.`:'No hay comentarios con nota de 0 a 8 en este período.';
+ $('tem').innerHTML=q.map(([t,n])=>`<button class="bar" data-t="${t}"><span>${t}</span><div class="cant"><i style="width:${n/mx*100}%"></i></div><b>${n}</b></button>`).join('');
+ const G={};b.forEach(x=>{if(x.s)(G[x.s]??=[]).push(x)});const all=Object.entries(G),ok=all.filter(x=>x[1].length>=MIN).sort((x,y)=>nps(y[1])-nps(x[1])||y[1].length-x[1].length),fu=all.length-ok.length;
+ $('sus').textContent=(ok.length?(ok.length>10?'Las 5 más altas y las 5 más bajas del período. ':'De mayor a menor. '):all.length?'Todavía ninguna sucursal llega al mínimo para comparar. ':'No hay encuestas con sucursal en este período.')+(fu?`${fu} ${fu==1?'sucursal no se muestra':'sucursales no se muestran'} por tener menos de ${MIN} respuestas.`:'');
+ $('ran').innerHTML=(ok.length>10?[...ok.slice(0,5),...ok.slice(-5)]:ok).map(x=>barra(...x)).join('');
+}
 function draw(){
  $('tabs').innerHTML=['',...CH].map(c=>`<button data-c="${c}" aria-pressed="${c==ch}">${c||'Todos los canales'}</button>`).join('');
  $('lsuc').hidden=ch!='Sucursal';$('lsuc').style.display=ch=='Sucursal'?'':'none';
  const su=ch=='Sucursal'?$('suc').value:'';
  const b=D.filter(x=>(!ch||x.c==ch)&&x.d<+$('dias').value&&(!su||x.s==su)),t=b.length,k={det:0,pas:0,pro:0},h=Array(11).fill(0);
  b.forEach(x=>{k[g(x.n)]++;h[x.n]++});
- const n=t?Math.round((k.pro-k.det)/t*100):null;
+ const n=nps(b),base=D.filter(x=>(!ch||x.c==ch)&&(!su||x.s==su));
  $('nt').textContent='NPS '+(ch||'general')+(su?' '+su:'');
- $('nps').textContent=n==null?'–':(n>0?'+':n<0?'−':'')+Math.abs(n);
+ $('nps').textContent=sg(n);
  $('base').textContent=t+(t==1?' respuesta':' respuestas')+(t&&t<30?'. Pocas para sacar conclusiones':'');
  $('mix').innerHTML=['pro','pas','det'].map(z=>`<span class="b-${z}" style="width:${t?k[z]/t*100:0}%"></span>`).join('');
  $('key').innerHTML=['pro','pas','det'].map(z=>`<div><b class="${z}">${N[z]}</b><span>${k[z]} (${t?Math.round(k[z]/t*100):0}%)</span></div>`).join('');
  const m=Math.max(1,...h);$('hist').innerHTML=h.map((v,i)=>`<div><span>${v}</span><i class="b-${g(i)}" style="height:${v/m*100}%"></i><b>${i}</b></div>`).join('');
- const no=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=no($('q').value.trim()),ti=$('tipo').value;
- list=b.filter(x=>(!ti||g(x.n)==ti)&&(!$('com').value||x.t)&&(!q||no(x.t).includes(q)));
+ ejecutivo(b,base,+$('dias').value);
+ const te=TEMAS[$('tema').value],q=no($('q').value.trim()),ti=$('tipo').value;
+ list=b.filter(x=>(!ti||(ti=='cri'?x.n<9:g(x.n)==ti))&&(!te||te.test(no(x.t)))&&(!$('com').value||x.t)&&(!q||no(x.t).includes(q)));
  $('cnt').textContent=list.length+(list.length==1?' encuesta':' encuestas');
  $('rows').innerHTML=list.map(x=>`<tr><td class="n ${g(x.n)}">${x.n}</td><td class="f">${f(x)}</td><td class="c">${esc(x.c)}</td><td class="s">${esc(x.s)}</td><td class="t">${x.t?esc(x.t):'<span class="no">Sin comentario</span>'}</td></tr>`).join('')||'<tr><td class="t" colspan="5">No hay encuestas con estos filtros.</td></tr>';
 }
@@ -130,6 +189,12 @@ function draw(){
 const cel=v=>{v=String(v).replace(/\s+/g,' ').trim();return /^[=+\-@]/.test(v)?"'"+v:v};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){ch=b.dataset.c;draw();$('tabs').querySelector('[aria-pressed=true]').focus()}};
 F.forEach(i=>$(i).addEventListener('input',()=>draw()));
+$('tem').onclick=e=>{const b=e.target.closest('button');if(b){$('tema').value=b.dataset.t;$('tipo').value='cri';$('com').value='1';$('q').value='';draw();$('lista').scrollIntoView();$('tema').focus({preventScroll:true})}};
+const ir=i=>{if(W[i]&&W[i].n!=null&&i!=sel){sel=i;evo()}};
+$('evo').onpointermove=$('evo').onpointerdown=e=>{const r=$('evo').getBoundingClientRect();ir(Math.max(0,Math.min(12,Math.round((e.clientX-r.left-44)/(r.width-70)*12))))};
+$('evo').onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(!k)return;e.preventDefault();let i=(sel<0?W.findLastIndex(p=>p.n!=null):sel)+k;while(W[i]&&W[i].n==null)i+=k;ir(i)};
+const obs=new ResizeObserver(()=>evo());obs.observe($('evo'));
+$('pdf').onclick=()=>window.print();
 $('copy').onclick=async()=>{const s=['Fecha\tCanal\tSucursal\tNota\tComentario',...list.map(x=>[f(x),x.c,x.s,x.n,x.t].map(cel).join('\t'))].join('\n');let m='Copiado';try{await navigator.clipboard.writeText(s)}catch{m='No se pudo copiar'}$('copy').textContent=m;setTimeout(()=>$('copy').textContent='Copiar para Excel',2000)};
 }</script>
 </body></html>
