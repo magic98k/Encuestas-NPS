@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Visor de encuestas NPS</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#181314);--ink:light-dark(#1d1718,#f5eeee);--mut:light-dark(#655b5c,#b9abad);--line:light-dark(#ddd5d5,#40363a);--soft:light-dark(#f6f2f1,#241d1f);--red:light-dark(#c8102e,#9d1027);--det:light-dark(#c8102e,#ff7d88);--pas:light-dark(#8a5a00,#f0b93f);--pro:light-dark(#19713a,#6fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+h1,h2,p{margin:0}h2{font-size:20px;line-height:1.2}
+button,select,input{font:inherit;color:inherit;min-height:44px}
+:focus-visible{outline:3px solid light-dark(#1d1718,#fff);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap">
+</head><body>
+<style>
+header{background:var(--red);color:#fff}
+.top{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;justify-content:space-between;padding-block:18px 10px}
+h1{font-size:clamp(26px,4vw,34px);line-height:1.1}
+.top p{font-size:14px}
+nav{display:flex;overflow-x:auto;gap:4px}
+nav button{flex:none;border:0;background:none;color:#fff;padding:0 16px;border-radius:8px 8px 0 0;cursor:pointer;font-weight:500}
+nav button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700}
+nav button:focus-visible{outline-color:#fff;outline-offset:-4px}
+.fil{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding-block:20px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+select,input{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+</style>
+<header><div class="in"><div class="top"><h1>Encuestas NPS</h1><p id="st" role="status"></p></div>
+<nav id="tabs" aria-label="Canal" hidden></nav></div></header>
+<style>
+[hidden]{display:none!important}
+#login{max-width:460px;margin:clamp(32px,9vh,96px) auto;padding-inline:16px;display:grid;gap:18px}
+#login h2{font-size:28px}#login button{background:var(--red);color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}#err{color:var(--det);font-weight:500}
+.acc{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<form id="login"><h2>Ingresá para ver las encuestas</h2>
+<label for="cod">Código de acceso<input id="cod" type="password" autocomplete="current-password" required maxlength="100"></label>
+<button id="ent">Ingresar</button><p id="err" role="alert"></p><p id="nota">El código es personal. Si venció o no lo tenés, pedilo al equipo de Salesforce.</p></form>
+<main class="in" id="app" hidden>
+<div class="fil">
+<label for="dias">Período<select id="dias"><option value="7">Últimos 7 días</option><option value="14">Últimos 14 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label>
+<label for="suc" id="lsuc">Sucursal<select id="suc"></select></label>
+</div>
+<style>
+.sum{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;background:var(--soft);border-radius:12px;padding:clamp(18px,3vw,32px)}
+.big{font-size:clamp(68px,11vw,116px);font-weight:700;line-height:1;letter-spacing:-.03em}
+.mix{display:flex;height:16px;border-radius:4px;overflow:hidden;margin:16px 0 10px;gap:2px}
+.key{display:grid;gap:2px;font-size:15px}.key div{display:flex;justify-content:space-between}
+.hist{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:clamp(3px,.8vw,8px);height:210px;margin-top:12px}
+.hist div{display:grid;grid-template-rows:20px 1fr 24px;text-align:center;font-size:14px}
+.hist i{align-self:end;border-radius:4px 4px 0 0;min-height:2px}
+.det{color:var(--det)}.pas{color:var(--pas)}.pro{color:var(--pro)}
+.b-det{background:var(--det)}.b-pas{background:var(--pas)}.b-pro{background:var(--pro)}
+@media(max-width:640px){.sum{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sum"><div><h2 id="nt">NPS</h2><div class="big" id="nps"></div><p id="base"></p><div class="mix" id="mix"></div><div class="key" id="key"></div></div>
+<div><h2>Respuestas por nota</h2><div class="hist" id="hist"></div></div></section>
+<style>
+.lh{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:36px}
+.cp{border:1px solid var(--ink);background:none;border-radius:8px;padding:0 16px;font-weight:500;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-bottom:48px}
+th{text-align:start;font-size:14px;font-weight:500;color:var(--mut)}
+th,td{padding:12px 12px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.f,td.c,td.s{white-space:nowrap;color:var(--mut)}
+td.n{font-weight:700;font-size:20px;line-height:1.2}
+td.t{width:60%}.no{color:var(--mut)}
+@media(max-width:640px){thead{display:none}tr{display:grid;grid-template-columns:44px auto auto 1fr;gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--line)}td{border:0;padding:0;font-size:14px}td.n{grid-row:1/3}td.t{grid-column:2/-1;width:auto;font-size:16px}td.f{order:0}td.n{order:-1}td.t{order:3}}
+</style>
+<section><div class="lh"><h2 id="cnt" aria-live="polite"></h2><div class="acc"><button class="cp" id="act">Actualizar</button><button class="cp" id="copy">Copiar para Excel</button><button class="cp" id="sal">Salir</button></div></div>
+<div class="fil"><label for="tipo">Tipo de respuesta<select id="tipo"><option value="">Todas</option><option value="det">Detractores (0 a 6)</option><option value="pas">Pasivos (7 y 8)</option><option value="pro">Promotores (9 y 10)</option></select></label>
+<label for="com">Comentario<select id="com"><option value="1">Solo con comentario</option><option value="">Todas las respuestas</option></select></label>
+<label for="q">Buscar en comentarios<input id="q" type="search" placeholder="Por ejemplo: envío"></label></div>
+<table><thead><tr><th>Nota</th><th>Fecha</th><th>Canal</th><th>Sucursal</th><th>Comentario</th></tr></thead><tbody id="rows"></tbody></table></section>
+</main>
+<script>{
+// Dirección del servicio: la base del Site + /services/apexrest/visor-encuestas
+const ENDPOINT='https://coto--uat.sandbox.my.salesforce-sites.com/visorencuestas/services/apexrest/visor-encuestas';
+const $=i=>document.getElementById(i),CH=['Digital','Sucursal','SuperApp'],CANAL={'COTO Online':'Digital','Sucursales':'Sucursal','SuperApp':'SuperApp'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let D=[],codigo='';
+const dia=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
+const f=x=>x.f.split('-').reverse().join('/');
+async function pedir(){
+ const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codigo}),cache:'no-store'});
+ if(r.status==401)throw Error('El código no es válido o está vencido.');
+ if(!r.ok)throw Error('No pudimos traer las encuestas. Probá de nuevo en unos minutos.');
+ return r.json();
+}
+async function cargar(){
+ const j=await pedir();
+ D=j.encuestas.map(e=>({c:CANAL[e.canal]||e.canal,n:e.nota,t:e.comentario||'',s:e.sucursal||'',f:e.fecha,d:dia(e.fecha)}));
+ const v=$('suc').value,ss=[...new Set(D.filter(x=>x.c=='Sucursal'&&x.s).map(x=>x.s))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+ $('suc').innerHTML='<option value="">Todas</option>'+ss.map(s=>`<option>${esc(s)}</option>`).join('');$('suc').value=ss.includes(v)?v:'';
+ $('st').textContent='Actualizado '+j.actualizado+(j.incompleto?'. Se muestran solo las 5.000 más recientes':'');
+ draw();
+}
+const msj=e=>e instanceof TypeError?'No hay conexión con el servicio. Probá de nuevo en unos minutos.':e.message;
+function salir(m=''){codigo='';D=[];$('rows').innerHTML='';$('app').hidden=$('tabs').hidden=true;$('login').hidden=false;$('cod').value='';$('st').textContent='';$('err').textContent=m}
+$('login').onsubmit=async e=>{e.preventDefault();$('err').textContent='';$('ent').disabled=true;$('ent').textContent='Ingresando…';codigo=$('cod').value.trim();
+ try{await cargar();$('cod').value='';$('login').hidden=true;$('app').hidden=$('tabs').hidden=false}catch(x){codigo='';$('err').textContent=msj(x)}
+ $('ent').disabled=false;$('ent').textContent='Ingresar'};
+$('act').onclick=async()=>{$('act').disabled=true;try{await cargar()}catch(x){/válido/.test(x.message)?salir(x.message):$('st').textContent=msj(x)}$('act').disabled=false};
+$('sal').onclick=()=>salir();
+const g=n=>n<7?'det':n<9?'pas':'pro',N={pro:'Promotores',pas:'Pasivos',det:'Detractores'};
+let ch='',list=[];const F=['dias','suc','tipo','com','q'];
+function draw(){
+ $('tabs').innerHTML=['',...CH].map(c=>`<button data-c="${c}" aria-pressed="${c==ch}">${c||'Todos los canales'}</button>`).join('');
+ $('lsuc').hidden=ch!='Sucursal';$('lsuc').style.display=ch=='Sucursal'?'':'none';
+ const su=ch=='Sucursal'?$('suc').value:'';
+ const b=D.filter(x=>(!ch||x.c==ch)&&x.d<+$('dias').value&&(!su||x.s==su)),t=b.length,k={det:0,pas:0,pro:0},h=Array(11).fill(0);
+ b.forEach(x=>{k[g(x.n)]++;h[x.n]++});
+ const n=t?Math.round((k.pro-k.det)/t*100):null;
+ $('nt').textContent='NPS '+(ch||'general')+(su?' '+su:'');
+ $('nps').textContent=n==null?'–':(n>0?'+':n<0?'−':'')+Math.abs(n);
+ $('base').textContent=t+(t==1?' respuesta':' respuestas')+(t&&t<30?'. Pocas para sacar conclusiones':'');
+ $('mix').innerHTML=['pro','pas','det'].map(z=>`<span class="b-${z}" style="width:${t?k[z]/t*100:0}%"></span>`).join('');
+ $('key').innerHTML=['pro','pas','det'].map(z=>`<div><b class="${z}">${N[z]}</b><span>${k[z]} (${t?Math.round(k[z]/t*100):0}%)</span></div>`).join('');
+ const m=Math.max(1,...h);$('hist').innerHTML=h.map((v,i)=>`<div><span>${v}</span><i class="b-${g(i)}" style="height:${v/m*100}%"></i><b>${i}</b></div>`).join('');
+ const no=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=no($('q').value.trim()),ti=$('tipo').value;
+ list=b.filter(x=>(!ti||g(x.n)==ti)&&(!$('com').value||x.t)&&(!q||no(x.t).includes(q)));
+ $('cnt').textContent=list.length+(list.length==1?' encuesta':' encuestas');
+ $('rows').innerHTML=list.map(x=>`<tr><td class="n ${g(x.n)}">${x.n}</td><td class="f">${f(x)}</td><td class="c">${esc(x.c)}</td><td class="s">${esc(x.s)}</td><td class="t">${x.t?esc(x.t):'<span class="no">Sin comentario</span>'}</td></tr>`).join('')||'<tr><td class="t" colspan="5">No hay encuestas con estos filtros.</td></tr>';
+}
+// Evita que Excel interprete como fórmula un comentario que empiece con = + - @
+const cel=v=>{v=String(v).replace(/\s+/g,' ').trim();return /^[=+\-@]/.test(v)?"'"+v:v};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){ch=b.dataset.c;draw();$('tabs').querySelector('[aria-pressed=true]').focus()}};
+F.forEach(i=>$(i).addEventListener('input',()=>draw()));
+$('copy').onclick=async()=>{const s=['Fecha\tCanal\tSucursal\tNota\tComentario',...list.map(x=>[f(x),x.c,x.s,x.n,x.t].map(cel).join('\t'))].join('\n');let m='Copiado';try{await navigator.clipboard.writeText(s)}catch{m='No se pudo copiar'}$('copy').textContent=m;setTimeout(()=>$('copy').textContent='Copiar para Excel',2000)};
+}</script>
+</body></html>
